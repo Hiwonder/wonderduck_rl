@@ -34,7 +34,7 @@ The training stack uses `mjlab` and `rsl_rl`.
 | Component | Repository / Link | Role |
 | :--- | :--- | :--- |
 | **RL Training Stack** | **[Hiwonder/wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl)** *(this repo)* | MuJoCo Warp PPO training (`mjlab` + `rsl_rl`), BAM actuator physics & ONNX export |
-| **Online Browser Simulator** | **[wonderrl.hiwonder.com](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)** | Zero-install quick browser try-out of built-in policies ([China Mirror](https://wonderrl.hiwonder.com.cn/WonderDuck/Simulator/)) |
+| **Online Browser Simulator** | **[wonderrl.hiwonder.com](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)** | Zero-install quick browser try-out of built-in policies |
 | **Web Console (Studio)** | **[Hiwonder/wonderduck_studio](https://github.com/Hiwonder/wonderduck_studio)** | Upload your exported `.onnx` policy into Model Management on the physical robot (`:8090`) |
 | **Onboard Control Runtime** | **[Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck)** | Rust real-time runtime (`robotd`) executing exported `.onnx` policies at 50 Hz |
 | **Hardware CAD & PCB** | **[Hiwonder/wonderduck_hardware](https://github.com/Hiwonder/wonderduck_hardware)** | Open-source 3D STL parts & RK3566 / AT32 schematics (`CC BY-NC-SA 4.0`) |
@@ -143,8 +143,8 @@ Once your exported `.onnx` policy looks stable in `replay_policy.py` or **Wonder
 ## Resources & Links
 
 - **Official Wiki**: https://wiki.hiwonder.com/projects/WonderDuck/en/latest/
-- **Buy WonderDuck**: [Hiwonder Official Store](https://www.hiwonder.com/products/wonderduck) · [China Tmall](https://detail.tmall.com/item.htm?id=1098489279281)
-- **Community Forum**: [Global Forum](https://forum.hiwonder.com/) · [China Forum](https://forum.hiwonder.com.cn/)
+- **Buy WonderDuck**: https://www.hiwonder.com/products/wonderduck
+- **Community Forum**: https://forum.hiwonder.com/
 
 ## License
 
