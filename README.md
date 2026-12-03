@@ -143,7 +143,7 @@ Once your exported `.onnx` policy looks stable in `replay_policy.py` or **Wonder
 ## Resources & Links
 
 - **Official Wiki**: https://wiki.hiwonder.com/projects/WonderDuck/en/latest/
-- **Buy WonderDuck**: https://www.hiwonder.com/products/wonderduck
+- **Buy WonderDuck**: [Hiwonder Official Store](https://www.hiwonder.com/products/wonderduck) · [Amazon US](https://www.amazon.com/dp/B0HT3L5KDB)
 - **Community Forum**: https://forum.hiwonder.com/
 
 ## License

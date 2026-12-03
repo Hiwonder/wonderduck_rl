@@ -139,7 +139,7 @@ uv run scripts/replay_policy.py stand /path/to/standing.onnx
 ## 资料与购买
 
 - **官方课程与 Wiki**：[幻尔课程中心](https://hiwonder.com.cn/course.html) · [英文 Wiki](https://wiki.hiwonder.com/projects/WonderDuck/en/latest/)
-- **购买渠道**：[天猫官方店](https://detail.tmall.com/item.htm?id=1098489279281) · [国内产品页](https://hiwonder.com.cn/product-detail/WonderDuck.html) · [海外官网](https://www.hiwonder.com/products/wonderduck)
+- **购买渠道**：[天猫官方店](https://detail.tmall.com/item.htm?id=1098489279281) · [国内产品页](https://hiwonder.com.cn/product-detail/WonderDuck.html) · [海外官网](https://www.hiwonder.com/products/wonderduck) · [Amazon US](https://www.amazon.com/dp/B0HT3L5KDB)
 - **交流社区**：[Hiwonder 中文社区](https://forum.hiwonder.com.cn/) · [Global Forum](https://forum.hiwonder.com/)
 
 ## 许可证
