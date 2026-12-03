@@ -34,7 +34,7 @@ The training stack uses `mjlab` and `rsl_rl`.
 | Component | Repository / Link | Role |
 | :--- | :--- | :--- |
 | **RL Training Stack** | **[Hiwonder/wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl)** *(this repo)* | MuJoCo Warp PPO training (`mjlab` + `rsl_rl`), BAM actuator physics & ONNX export |
-| **Online Browser Simulator** | **[wonderrl.hiwonder.com](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)** | Zero-install MuJoCo WASM inference demo ([China Mirror](https://wonderrl.hiwonder.com.cn/WonderDuck/Simulator/)) |
+| **Online Browser Simulator** | **[wonderrl.hiwonder.com](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)** | Zero-install quick browser try-out of built-in policies ([China Mirror](https://wonderrl.hiwonder.com.cn/WonderDuck/Simulator/)) |
 | **Web Console (Studio)** | **[Hiwonder/wonderduck_studio](https://github.com/Hiwonder/wonderduck_studio)** | Upload your exported `.onnx` policy into Model Management on the physical robot (`:8090`) |
 | **Onboard Control Runtime** | **[Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck)** | Rust real-time runtime (`robotd`) executing exported `.onnx` policies at 50 Hz |
 | **Hardware CAD & PCB** | **[Hiwonder/wonderduck_hardware](https://github.com/Hiwonder/wonderduck_hardware)** | Open-source 3D STL parts & RK3566 / AT32 schematics (`CC BY-NC-SA 4.0`) |
@@ -112,7 +112,7 @@ Task names are `velocity`, `stand`, `velstand`, `sitstand`, `ground-pick`,
 
 ## Deploy to Real WonderDuck (Sim2Real)
 
-Once your exported `.onnx` policy looks stable in `replay_policy.py` and the browser simulator, deploy it onto the physical robot in three steps:
+Once your exported `.onnx` policy looks stable in `replay_policy.py` or **WonderRL Desktop** simulation validation, deploy it onto the physical robot in three steps:
 
 1. Connect your WonderDuck to Wi-Fi and open **[WonderDuck Studio](https://github.com/Hiwonder/wonderduck_studio)** in a browser (`http://<DEVICE_IP>:8090`).
 2. Navigate to **Model Management**, upload your exported `.onnx` (e.g., `walking.onnx`), and assign it to the corresponding behavior slot.

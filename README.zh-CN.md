@@ -36,7 +36,7 @@ WonderDuck RL 为 Hiwonder 的 WonderDuck 双足机器人提供强化学习训�
 | 组件 | 仓库 / 入口 | 职责定位 |
 | :--- | :--- | :--- |
 | **强化学习训练工程** | **[Hiwonder/wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl)** *（本仓库）* | MuJoCo Warp PPO 训练（`mjlab` + `rsl_rl`）、BAM 执行器建模与 ONNX 导出 |
-| **在线浏览器仿真器** | **[wonderrl.hiwonder.com.cn](https://wonderrl.hiwonder.com.cn/WonderDuck/Simulator/)** | 免安装浏览器推理体验（[海外英文版](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)） |
+| **在线浏览器仿真器** | **[wonderrl.hiwonder.com.cn](https://wonderrl.hiwonder.com.cn/WonderDuck/Simulator/)** | 免安装浏览器快速体验内置动作策略（[海外英文版](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)） |
 | **Web 控制台 (Studio)** | **[Hiwonder/wonderduck_studio](https://github.com/Hiwonder/wonderduck_studio)** | 在 `:8090` 控制台「模型管理」中直接上传导出的 `.onnx` 策略并下发真机 |
 | **板端主控运行时** | **[Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck)** | Rust 实时控制程序（`robotd`）在 RK3566 上以 50 Hz 执行 ONNX 策略 |
 | **开源硬件与结构** | **[Hiwonder/wonderduck_hardware](https://github.com/Hiwonder/wonderduck_hardware)** | 45 个 3D 结构 STL 文件与 RK3566 / 电源板原理图（`CC BY-NC-SA 4.0`） |
@@ -108,7 +108,7 @@ uv run scripts/replay_policy.py stand /path/to/standing.onnx
 
 ## 部署到 WonderDuck 真机（Sim-to-Real）
 
-在 `replay_policy.py` 与浏览器仿真器验证通过后，按以下三步把 `.onnx` 策略部署到实体机器鸭：
+通过 `replay_policy.py` 或 **WonderRL 桌面端**完成训练后仿真验证并确认表现稳定后，按以下三步把 `.onnx` 策略部署到实体机器鸭：
 
 1. 将 WonderDuck 接入 Wi-Fi，在浏览器打开 **[WonderDuck Studio](https://github.com/Hiwonder/wonderduck_studio)**（`http://<设备IP>:8090`）。
 2. 进入「**模型管理**」页面，上传你导出的 `.onnx` 文件（例如 `walking.onnx`）并绑定到对应的动作槽位。
