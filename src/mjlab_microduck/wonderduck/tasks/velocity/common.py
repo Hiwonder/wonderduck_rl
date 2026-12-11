@@ -431,7 +431,14 @@ class ReusedFootMarginCollision(CompleteFootMarginCollision):
                   [round(e * 1e3, 3) for _, e in reduced])
             self._vertices = [torch.as_tensor(r, device=env.device, dtype=torch.float32) for r, _ in reduced]
         geom_device = os.environ.get('WONDERDUCK_GEOM_DEVICE')
-        if geom_device and torch.device(env.device).type == 'cpu':
+        self._warp_gap = None
+        if geom_device == 'warp':
+            # One kernel on the simulation's device and arrays (see foot_gap_warp.py).
+            from mjlab_microduck.wonderduck.tasks.velocity.foot_gap_warp import WarpFootGap
+            self._warp_gap = WarpFootGap(
+                [v.cpu().numpy() for v in self._vertices], [c.cpu().numpy() for c in self._centroids],
+                self._geoms, self._body, PAIRS, env.num_envs, env.sim.wp_data.geom_xmat.device)
+        elif geom_device and torch.device(env.device).type == 'cpu':
             vertices = [v.to(geom_device) for v in self._vertices]
             centroids = [c.to(geom_device) for c in self._centroids]
 
@@ -446,10 +453,14 @@ class ReusedFootMarginCollision(CompleteFootMarginCollision):
         del asset_cfg, refinement_start_step, refinement_end_step
         raw = StandingSelfCollision.__call__(self, env, sensor_name)
         data = env.sim.data
-        gap = self._gap(self._vertices, self._centroids,
-            data.geom_xmat.index_select(1, self._geom_indices).reshape(env.num_envs, 4, 3, 3),
-            data.geom_xpos.index_select(1, self._geom_indices),
-            data.xmat[:, self._body].reshape(-1, 3, 3))
+        if self._warp_gap is not None:
+            wp_data = env.sim.wp_data
+            gap = torch.from_numpy(self._warp_gap(wp_data.geom_xmat, wp_data.geom_xpos, wp_data.xmat)).to(env.device)
+        else:
+            gap = self._gap(self._vertices, self._centroids,
+                data.geom_xmat.index_select(1, self._geom_indices).reshape(env.num_envs, 4, 3, 3),
+                data.geom_xpos.index_select(1, self._geom_indices),
+                data.xmat[:, self._body].reshape(-1, 3, 3))
         requested = env.command_manager.get_term(command_name).target_command[:, 1].abs()
         filtered = env.command_manager.get_command(command_name)[:, 1].abs()
         lateral = (requested > 1e-6) | (filtered > 1e-6)
