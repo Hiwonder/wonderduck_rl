@@ -7,7 +7,11 @@ gap per world.
 import numpy as np
 import warp as wp
 
-wp.set_module_options({'enable_backward': False})
+# The Metal backend stalls the whole machine if a kernel loop never ends (it froze this Mac on
+# 2026-12-11). Every loop here is bounded twice: by MAX_VERTICES in the code, and by the backend's
+# own loop limit, which makes a thread leave a loop and report an error instead of spinning.
+MAX_VERTICES = 2048
+wp.set_module_options({'enable_backward': False, 'metal_loop_limit': 4 * MAX_VERTICES})
 
 
 @wp.func
@@ -21,7 +25,7 @@ def extent(vertices: wp.array2d[wp.vec3], count: int, part: int, rotation: wp.ma
     local = wp.transpose(rotation) @ axis
     low = float(1.0e9)
     high = float(-1.0e9)
-    for v in range(count):
+    for v in range(wp.min(wp.max(count, 0), MAX_VERTICES)):
         value = wp.dot(vertices[part, v], local)
         low = wp.min(low, value)
         high = wp.max(high, value)
@@ -50,7 +54,7 @@ def foot_gap(geom_xmat: wp.array2d[wp.mat33], geom_xpos: wp.array2d[wp.vec3], xm
     world = wp.tid()
     body_frame = xmat[world, body]
     result = float(1.0e9)
-    for pair in range(pair_first.shape[0]):
+    for pair in range(4):
         first = pair_first[pair]
         second = pair_second[pair]
         rotation_a = geom_xmat[world, geoms[first]]
@@ -73,6 +77,8 @@ class WarpFootGap:
 
     def __init__(self, vertices, centroids, geoms, body, pairs, nworld, device):
         longest = max(len(v) for v in vertices)
+        if longest > MAX_VERTICES or len(pairs) != 4 or len(vertices) != 4:
+            raise ValueError('foot gap kernel expects 4 parts, 4 pairs and at most %d vertices each' % MAX_VERTICES)
         packed = np.zeros((len(vertices), longest, 3), dtype=np.float32)
         for part, points in enumerate(vertices):
             packed[part, :len(points)] = points
