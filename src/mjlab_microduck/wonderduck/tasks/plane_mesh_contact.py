@@ -2,6 +2,8 @@
 # Geometry selection follows MuJoCo's engine_collision_convex.c (Google DeepMind).
 """Match native plane/mesh contacts for the rigid robot and training floor."""
 
+import os
+
 import mujoco
 import numpy as np
 import warp as wp
@@ -13,12 +15,30 @@ from mujoco_warp._src.types import vec5
 wp.set_module_options({'fuse_fp': False, 'enable_backward': False})
 
 
-@wp.func
-def support_projection(direction: wp.vec3, vertex: wp.vec3):
-    # Native support selection promotes mesh vertices to double precision.
-    return (wp.float64(direction[0])*wp.float64(vertex[0]) +
-            wp.float64(direction[1])*wp.float64(vertex[1]) +
-            wp.float64(direction[2])*wp.float64(vertex[2]))
+# Metal (Apple GPU) has no double precision. WONDERDUCK_CONTACT_F32=1 selects support vertices in
+# single precision instead: near-ties (projections within ~1e-7) may pick a neighbouring vertex,
+# so contacts no longer match native MuJoCo bit for bit. Leave unset on CUDA and CPU.
+CONTACT_F32 = os.environ.get('WONDERDUCK_CONTACT_F32') == '1'
+
+if CONTACT_F32:
+    @wp.func
+    def support_projection(direction: wp.vec3, vertex: wp.vec3):
+        return direction[0]*vertex[0] + direction[1]*vertex[1] + direction[2]*vertex[2]
+
+    @wp.func
+    def support_scalar(value: float):
+        return value
+else:
+    @wp.func
+    def support_projection(direction: wp.vec3, vertex: wp.vec3):
+        # Native support selection promotes mesh vertices to double precision.
+        return (wp.float64(direction[0])*wp.float64(vertex[0]) +
+                wp.float64(direction[1])*wp.float64(vertex[1]) +
+                wp.float64(direction[2])*wp.float64(vertex[2]))
+
+    @wp.func
+    def support_scalar(value: float):
+        return wp.float64(value)
 
 
 @wp.struct
@@ -71,7 +91,7 @@ def native_manifold(position: wp.vec3, rotation: wp.mat33,
         neighbor = graph[side, edge_start+edge]
         vertex_id = graph[side, global_start+neighbor]
         vertex = vertices[side, vertex_id]
-        if support_projection(direction, vertex) > wp.float64(threshold):
+        if support_projection(direction, vertex) > support_scalar(threshold):
             point = position + rotation @ vertex
             # Native addplanemesh compares against the first contact midpoint.
             if wp.length(point-midpoint) >= .3*radius:

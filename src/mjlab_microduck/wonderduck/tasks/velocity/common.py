@@ -1,4 +1,5 @@
 """Physical support and self-contact terms used by walking."""
+import os
 import math
 import mujoco
 import numpy as np
@@ -328,6 +329,33 @@ class CompleteFootMarginCollision(FootMarginCollision):
             self._gap_minimum.copy_(torch.minimum(self._gap_minimum, gap))
         return raw
 
+def reduced_support_vertices(vertices, limit, directions=20000, seed=0):
+    """Greedy subset of hull vertices that keeps the support function within a small error.
+
+    Returns (subset, max_error_m). Each round adds the hull vertex that is extreme in the direction
+    where the subset is currently worst, so the error falls fast; the result always lies inside the
+    hull, so gaps are over-estimated by at most twice the returned error.
+    """
+    points = np.asarray(vertices, dtype=np.float64)
+    if limit <= 0 or len(points) <= limit:
+        return vertices, 0.
+    rng = np.random.default_rng(seed)
+    rays = rng.normal(size=(directions, 3))
+    rays /= np.linalg.norm(rays, axis=1, keepdims=True)
+    rays = np.concatenate([rays, np.eye(3), -np.eye(3)])
+    projections = points @ rays.T
+    full, owner = projections.max(0), projections.argmax(0)
+    chosen = list(dict.fromkeys(owner[-6:].tolist()))
+    best = projections[chosen].max(0)
+    while len(chosen) < limit:
+        worst = int(np.argmax(full - best))
+        if full[worst] - best[worst] <= 0.:
+            break
+        chosen.append(int(owner[worst]))
+        best = np.maximum(best, projections[chosen[-1]])
+    return vertices[np.asarray(chosen)], float((full - best).max())
+
+
 def directional_support(vertices, rotation, direction):
     local = (rotation[:, 0] * direction[:, 0, None]
              + rotation[:, 1] * direction[:, 1, None]
@@ -390,6 +418,27 @@ class ReusedFootMarginCollision(CompleteFootMarginCollision):
         self._geom_indices = torch.tensor(self._geoms, dtype=torch.long, device=env.device)
         self._gap = (torch.compile(reused_foot_gap, fullgraph=True, dynamic=False)
                      if torch.device(env.device).type == 'cuda' else reused_foot_gap)
+        # Apple GPU: mjlab keeps env tensors on the CPU when Warp runs on Metal, where this term's
+        # 64 vertex projections per step dominate the step. WONDERDUCK_GEOM_DEVICE=mps computes the
+        # same gap on the GPU (float32, as on CUDA) and copies back one value per env.
+        # WONDERDUCK_FOOT_HULL_MAX=N keeps at most N support vertices per foot part (1,890 on the
+        # soles otherwise), bounding the gap error by twice the printed support error.
+        hull_limit = int(os.environ.get('WONDERDUCK_FOOT_HULL_MAX', '0'))
+        if hull_limit > 0:
+            reduced = [reduced_support_vertices(v.cpu().numpy(), hull_limit) for v in self._vertices]
+            print('[wonderduck] foot support vertices', [len(v) for v in self._vertices], '->',
+                  [len(r) for r, _ in reduced], 'max support error (mm)',
+                  [round(e * 1e3, 3) for _, e in reduced])
+            self._vertices = [torch.as_tensor(r, device=env.device, dtype=torch.float32) for r, _ in reduced]
+        geom_device = os.environ.get('WONDERDUCK_GEOM_DEVICE')
+        if geom_device and torch.device(env.device).type == 'cpu':
+            vertices = [v.to(geom_device) for v in self._vertices]
+            centroids = [c.to(geom_device) for c in self._centroids]
+
+            def gap_on_device(_v, _c, rotations, positions, body_frame):
+                return reused_foot_gap(vertices, centroids, rotations.to(geom_device),
+                                       positions.to(geom_device), body_frame.to(geom_device)).to(env.device)
+            self._gap = gap_on_device
 
     def __call__(self, env, sensor_name, asset_cfg, minimum_gap,
                  lateral_minimum_gap, command_name, refinement_start_step,
