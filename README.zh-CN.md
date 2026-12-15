@@ -36,7 +36,7 @@ WonderDuck RL 为 Hiwonder 的 WonderDuck 双足机器人提供强化学习训�
 | 组件 | 仓库 / 入口 | 职责定位 |
 | :--- | :--- | :--- |
 | **强化学习训练工程** | **[Hiwonder/wonderduck_rl](https://github.com/Hiwonder/wonderduck_rl)** *（本仓库）* | MuJoCo Warp PPO 训练（`mjlab` + `rsl_rl`）、BAM 执行器建模与 ONNX 导出 |
-| **在线浏览器仿真器** | **[wonderrl.hiwonder.com.cn](https://wonderrl.hiwonder.com.cn/WonderDuck/Simulator/)** | 免安装浏览器快速体验内置动作策略（[海外英文版](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)） |
+| **在线浏览器仿真器** | **[wonderrl.hiwonder.com.cn](https://wonderrl.hiwonder.com.cn/WonderDuck/Simulator/)** | 免安装浏览器快速体验内置动作策略 |
 | **Web 控制台 (Studio)** | **[Hiwonder/wonderduck_studio](https://github.com/Hiwonder/wonderduck_studio)** | 在 `:8090` 控制台「模型管理」中直接上传导出的 `.onnx` 策略并下发真机 |
 | **板端主控运行时** | **[Hiwonder/wonderduck](https://github.com/Hiwonder/wonderduck)** | Rust 实时控制程序（`robotd`）在 RK3566 上以 50 Hz 执行 ONNX 策略 |
 | **开源硬件与结构** | **[Hiwonder/wonderduck_hardware](https://github.com/Hiwonder/wonderduck_hardware)** | 45 个 3D 结构 STL 文件与 RK3566 / 电源板原理图（`CC BY-NC-SA 4.0`） |
@@ -138,9 +138,9 @@ uv run scripts/replay_policy.py stand /path/to/standing.onnx
 
 ## 资料与购买
 
-- **官方课程与 Wiki**：[幻尔课程中心](https://hiwonder.com.cn/course.html) · [英文 Wiki](https://wiki.hiwonder.com/projects/WonderDuck/en/latest/)
-- **购买渠道**：[天猫官方店](https://detail.tmall.com/item.htm?id=1098489279281) · [国内产品页](https://hiwonder.com.cn/product-detail/WonderDuck.html) · [海外官网](https://www.hiwonder.com/products/wonderduck?variant=44712030797911&utm_source=gi) · [Amazon US](https://www.amazon.com/dp/B0HT3L5KDB)
-- **交流社区**：[Hiwonder 中文社区](https://forum.hiwonder.com.cn/) · [Global Forum](https://forum.hiwonder.com/)
+- **官方课程与资料**：[幻尔课程中心](https://hiwonder.com.cn/course.html)
+- **购买渠道**：[天猫官方店](https://detail.tmall.com/item.htm?id=1098489279281) · [国内产品页](https://hiwonder.com.cn/product-detail/WonderDuck.html)
+- **交流社区**：[Hiwonder 中文社区](https://forum.hiwonder.com.cn/)
 
 ## 许可证
 
