@@ -11,7 +11,7 @@
 [![Online Simulator](https://img.shields.io/badge/Browser%20Sim-Try%20Live%20Demo-brightgreen.svg)](https://wonderrl.hiwonder.com/WonderDuck/Simulator/)
 [![Main Repo](https://img.shields.io/badge/Robot%20Runtime-Hiwonder%2Fwonderduck-black.svg)](https://github.com/Hiwonder/wonderduck)
 
-[**Try Live Browser Simulator**](https://wonderrl.hiwonder.com/WonderDuck/Simulator/) · [**Main Robot Repo**](https://github.com/Hiwonder/wonderduck) · [**WonderDuck Studio**](https://github.com/Hiwonder/wonderduck_studio) · [**Hardware CAD/PCB**](https://github.com/Hiwonder/wonderduck_hardware) · [**Buy WonderDuck**](https://www.hiwonder.com/products/wonderduck)
+[**Try Live Browser Simulator**](https://wonderrl.hiwonder.com/WonderDuck/Simulator/) · [**Main Robot Repo**](https://github.com/Hiwonder/wonderduck) · [**WonderDuck Studio**](https://github.com/Hiwonder/wonderduck_studio) · [**Hardware CAD/PCB**](https://github.com/Hiwonder/wonderduck_hardware) · [**Buy WonderDuck**](https://www.hiwonder.com/products/wonderduck?variant=44712030797911&utm_source=gi)
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -143,7 +143,7 @@ Once your exported `.onnx` policy looks stable in `replay_policy.py` or **Wonder
 ## Resources & Links
 
 - **Official Wiki**: https://wiki.hiwonder.com/projects/WonderDuck/en/latest/
-- **Buy WonderDuck**: [Hiwonder Official Store](https://www.hiwonder.com/products/wonderduck) · [Amazon US](https://www.amazon.com/dp/B0HT3L5KDB)
+- **Buy WonderDuck**: [Hiwonder Official Store](https://www.hiwonder.com/products/wonderduck?variant=44712030797911&utm_source=gi) · [Amazon US](https://www.amazon.com/dp/B0HT3L5KDB)
 - **Community Forum**: https://forum.hiwonder.com/
 
 ## License
