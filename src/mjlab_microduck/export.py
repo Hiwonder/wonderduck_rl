@@ -33,7 +33,7 @@ from mjlab.viewer import NativeMujocoViewer, ViserPlayViewer
 @dataclass(frozen=True)
 class ExportConfig:
     onnx_file: str = "output.onnx"
-    agent: Literal["zero", "random", "trained"] = "trained"
+    agent: Literal["trained"] = "trained"
     registry_name: str | None = None
     wandb_run_path: str | None = None
     checkpoint: int | None = None      # Select checkpoint by iteration number (e.g. 3000)
@@ -88,15 +88,14 @@ def _iteration_of(checkpoint_path: Path | None) -> int | None:
 
 
 def run_export(task_id: str, cfg: ExportConfig) -> ExportResult:
+    if cfg.agent != "trained":
+        raise ValueError(f"ONNX export requires a trained agent, got {cfg.agent!r}")
     configure_torch_backends()
 
     device = cfg.device or ("cuda:0" if torch.cuda.is_available() else "cpu")
 
     env_cfg = load_env_cfg(task_id, play=True)
     agent_cfg = load_rl_cfg(task_id)
-
-    DUMMY_MODE = cfg.agent in {"zero", "random"}
-    TRAINED_MODE = not DUMMY_MODE
 
     # Check if this is a motion tracking task.
     is_motion_tracking = (
@@ -125,97 +124,81 @@ def run_export(task_id: str, cfg: ExportConfig) -> ExportResult:
             and Path(motion_cmd.motion_file).exists()
         )
 
-        if DUMMY_MODE:
-            if not cfg.registry_name:
-                raise ValueError(
-                    "Tracking tasks require `registry_name` when using dummy agents."
-                )
-            # Check if the registry name includes alias, if not, append ":latest".
-            registry_name = cfg.registry_name
-            if ":" not in registry_name:
-                registry_name = registry_name + ":latest"
+        if cfg.motion_file is not None:
+            print(f"[INFO]: Using motion file from CLI: {cfg.motion_file}")
+            motion_cmd.motion_file = cfg.motion_file
+        elif motion_file_already_set:
+            print(f"[INFO]: Using motion file from env config: {motion_cmd.motion_file}")
+        else:
+            # Try to download from wandb artifacts
             import wandb
 
             api = wandb.Api()
-            artifact = api.artifact(registry_name)
-            motion_cmd.motion_file = str(Path(artifact.download()) / "motion.npz")
-        else:
-            if cfg.motion_file is not None:
-                print(f"[INFO]: Using motion file from CLI: {cfg.motion_file}")
-                motion_cmd.motion_file = cfg.motion_file
-            elif motion_file_already_set:
-                print(f"[INFO]: Using motion file from env config: {motion_cmd.motion_file}")
-            else:
-                # Try to download from wandb artifacts
-                import wandb
-
-                api = wandb.Api()
-                if cfg.wandb_run_path is None and cfg.checkpoint_file is not None:
-                    raise ValueError(
-                        "Tracking tasks require `motion_file` when using `checkpoint_file`, "
-                        "or provide `wandb_run_path` so the motion artifact can be resolved."
-                    )
-                if cfg.wandb_run_path is not None:
-                    wandb_run = api.run(str(cfg.wandb_run_path))
-                    art = next(
-                        (a for a in wandb_run.used_artifacts() if a.type == "motions"),
-                        None,
-                    )
-                    if art is None:
-                        raise RuntimeError("No motion artifact found in the run.")
-                    motion_cmd.motion_file = str(Path(art.download()) / "motion.npz")
+            if cfg.wandb_run_path is None and cfg.checkpoint_file is not None:
+                raise ValueError(
+                    "Tracking tasks require `motion_file` when using `checkpoint_file`, "
+                    "or provide `wandb_run_path` so the motion artifact can be resolved."
+                )
+            if cfg.wandb_run_path is not None:
+                wandb_run = api.run(str(cfg.wandb_run_path))
+                art = next(
+                    (a for a in wandb_run.used_artifacts() if a.type == "motions"),
+                    None,
+                )
+                if art is None:
+                    raise RuntimeError("No motion artifact found in the run.")
+                motion_cmd.motion_file = str(Path(art.download()) / "motion.npz")
 
     log_dir: Path | None = None
     resume_path: Path | None = None
-    if TRAINED_MODE:
-        log_root_path = (Path("logs") / "rsl_rl" / agent_cfg.experiment_name).resolve()
-        if cfg.checkpoint_file is not None:
-            from mjlab_microduck.checkpoints import resolve
+    log_root_path = (Path("logs") / "rsl_rl" / agent_cfg.experiment_name).resolve()
+    if cfg.checkpoint_file is not None:
+        from mjlab_microduck.checkpoints import resolve
 
-            resume_path = resolve(cfg.checkpoint_file)  # a local .pt or an hf:// training bundle
-            print(f"[INFO]: Loading checkpoint: {resume_path.name}")
-        elif cfg.checkpoint is not None:
-            # Select a specific checkpoint iteration, from wandb or local.
-            checkpoint_filename = f"model_{cfg.checkpoint}.pt"
-            if cfg.wandb_run_path is not None:
-                import wandb
-                api = wandb.Api()
-                wandb_run = api.run(str(cfg.wandb_run_path))
-                run_id = cfg.wandb_run_path.split("/")[-1]
-                download_dir = log_root_path / "wandb_checkpoints" / run_id
-                resume_path = download_dir / checkpoint_filename
-                if resume_path.exists():
-                    print(f"[INFO]: Loading checkpoint: {checkpoint_filename} (run: {run_id}, cached)")
-                else:
-                    available = [f.name for f in wandb_run.files() if "model" in f.name]
-                    if checkpoint_filename not in available:
-                        raise FileNotFoundError(
-                            f"Checkpoint '{checkpoint_filename}' not found in wandb run. "
-                            f"Available: {sorted(available)}"
-                        )
-                    wandb_run.file(checkpoint_filename).download(str(download_dir), replace=True)
-                    print(f"[INFO]: Loading checkpoint: {checkpoint_filename} (run: {run_id}, downloaded)")
+        resume_path = resolve(cfg.checkpoint_file)  # a local .pt or an hf:// training bundle
+        print(f"[INFO]: Loading checkpoint: {resume_path.name}")
+    elif cfg.checkpoint is not None:
+        # Select a specific checkpoint iteration, from wandb or local.
+        checkpoint_filename = f"model_{cfg.checkpoint}.pt"
+        if cfg.wandb_run_path is not None:
+            import wandb
+            api = wandb.Api()
+            wandb_run = api.run(str(cfg.wandb_run_path))
+            run_id = cfg.wandb_run_path.split("/")[-1]
+            download_dir = log_root_path / "wandb_checkpoints" / run_id
+            resume_path = download_dir / checkpoint_filename
+            if resume_path.exists():
+                print(f"[INFO]: Loading checkpoint: {checkpoint_filename} (run: {run_id}, cached)")
             else:
-                resume_path = get_checkpoint_path(
-                    log_root_path, checkpoint=re.escape(checkpoint_filename)
-                )
-                print(f"[INFO]: Loading checkpoint: {resume_path.name}")
+                available = [f.name for f in wandb_run.files() if "model" in f.name]
+                if checkpoint_filename not in available:
+                    raise FileNotFoundError(
+                        f"Checkpoint '{checkpoint_filename}' not found in wandb run. "
+                        f"Available: {sorted(available)}"
+                    )
+                wandb_run.file(checkpoint_filename).download(str(download_dir), replace=True)
+                print(f"[INFO]: Loading checkpoint: {checkpoint_filename} (run: {run_id}, downloaded)")
         else:
-            if cfg.wandb_run_path is None:
-                raise ValueError(
-                    "`wandb_run_path` is required when `checkpoint_file` is not provided."
-                )
-            resume_path, was_cached = get_wandb_checkpoint_path(
-                log_root_path, Path(cfg.wandb_run_path)
+            resume_path = get_checkpoint_path(
+                log_root_path, checkpoint=re.escape(checkpoint_filename)
             )
-            # Extract run_id and checkpoint name from path for display.
-            run_id = resume_path.parent.name
-            checkpoint_name = resume_path.name
-            cached_str = "cached" if was_cached else "downloaded"
-            print(
-                f"[INFO]: Loading checkpoint: {checkpoint_name} (run: {run_id}, {cached_str})"
+            print(f"[INFO]: Loading checkpoint: {resume_path.name}")
+    else:
+        if cfg.wandb_run_path is None:
+            raise ValueError(
+                "`wandb_run_path` is required when `checkpoint_file` is not provided."
             )
-        log_dir = resume_path.parent
+        resume_path, was_cached = get_wandb_checkpoint_path(
+            log_root_path, Path(cfg.wandb_run_path)
+        )
+        # Extract run_id and checkpoint name from path for display.
+        run_id = resume_path.parent.name
+        checkpoint_name = resume_path.name
+        cached_str = "cached" if was_cached else "downloaded"
+        print(
+            f"[INFO]: Loading checkpoint: {checkpoint_name} (run: {run_id}, {cached_str})"
+        )
+    log_dir = resume_path.parent
 
     if cfg.num_envs is not None:
         env_cfg.scene.num_envs = cfg.num_envs
@@ -224,16 +207,11 @@ def run_export(task_id: str, cfg: ExportConfig) -> ExportResult:
     if cfg.video_width is not None:
         env_cfg.viewer.width = cfg.video_width
 
-    render_mode = "rgb_array" if (TRAINED_MODE and cfg.video) else None
-    if cfg.video and DUMMY_MODE:
-        print(
-            "[WARN] Video recording with dummy agents is disabled (no checkpoint/log_dir)."
-        )
+    render_mode = "rgb_array" if cfg.video else None
     env = ManagerBasedRlEnv(cfg=env_cfg, device=device, render_mode=render_mode)
 
-    if TRAINED_MODE and cfg.video:
+    if cfg.video:
         print("[INFO] Recording videos during play")
-        assert log_dir is not None  # log_dir is set in TRAINED_MODE block
         env = VideoRecorder(
             env,
             video_folder=log_dir / "videos" / "play",
@@ -243,29 +221,10 @@ def run_export(task_id: str, cfg: ExportConfig) -> ExportResult:
         )
 
     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
-    if DUMMY_MODE:
-        action_shape: tuple[int, ...] = env.unwrapped.action_space.shape  # type: ignore
-        if cfg.agent == "zero":
-
-            class PolicyZero:
-                def __call__(self, obs) -> torch.Tensor:
-                    del obs
-                    return torch.zeros(action_shape, device=env.unwrapped.device)
-
-            policy = PolicyZero()
-        else:
-
-            class PolicyRandom:
-                def __call__(self, obs) -> torch.Tensor:
-                    del obs
-                    return 2 * torch.rand(action_shape, device=env.unwrapped.device) - 1
-
-            policy = PolicyRandom()
-    else:
-        runner_cls = load_runner_cls(task_id) or OnPolicyRunner
-        runner = runner_cls(env, asdict(agent_cfg), device=device)
-        runner.load(str(resume_path), map_location=device)
-        policy = runner.get_inference_policy(device=device)
+    runner_cls = load_runner_cls(task_id) or OnPolicyRunner
+    runner = runner_cls(env, asdict(agent_cfg), device=device)
+    runner.load(str(resume_path), map_location=device)
+    runner.get_inference_policy(device=device)
 
     # mjlab 1.3.0: ONNX export + metadata moved to mjlab.rl.exporter_utils and
     # the runner's built-in export_policy_to_onnx. Observation normalization is

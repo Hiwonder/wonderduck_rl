@@ -38,6 +38,16 @@ TASK_NAMES = {
     "sitstand": "SitStand", "ground-pick": "GroundPick",
     "ball-kick-left": "Left BallKick", "ball-kick-right": "Right BallKick",
 }
+# Match the registered training IDs, not just the shared 61 -> 14 tensor shape.
+TASK_IDS = {
+    "velocity": "Mjlab-Velocity-Flat-Wonderduck",
+    "stand": "Mjlab-StandUp-Flat-Wonderduck",
+    "velstand": "Mjlab-VelStand-Rough-Wonderduck",
+    "sitstand": "Mjlab-SitStand-Flat-Wonderduck",
+    "ground-pick": "Mjlab-GroundPick-Flat-Wonderduck",
+    "ball-kick-left": "Mjlab-BallKick-Left-Flat-Wonderduck",
+    "ball-kick-right": "Mjlab-BallKick-Right-Flat-Wonderduck",
+}
 TASK_KEYS = {"sitstand": "y", "ground-pick": "g", "ball-kick-left": "k", "ball-kick-right": "l"}
 BALL_XML = Path(__file__).resolve().parents[1] / "robot/microduck/ball.xml"
 GROUND_PICK_PERIOD = 4.0
@@ -91,14 +101,22 @@ def build_model(args, calibration, foot):
     return model, data, controller
 
 
-def load_session(path, foot=None):
+def load_session(path, foot=None, *, task):
     options = ort.SessionOptions()
     options.intra_op_num_threads = options.inter_op_num_threads = 1
     session = ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
+    metadata = session.get_modelmeta().custom_metadata_map
+    # Earlier exports did not include task_id. Keep their existing checks.
+    declared_task = metadata.get("task_id")
+    if declared_task is not None and declared_task != TASK_IDS[task]:
+        raise ValueError(
+            f"Policy was exported for {declared_task}, but replay task "
+            f"'{task}' expects {TASK_IDS[task]}"
+        )
     if foot:
         from .tasks.kick_policy import KickPolicySession
 
-        declared_foot = session.get_modelmeta().custom_metadata_map.get("kicking_foot")
+        declared_foot = metadata.get("kicking_foot")
         if declared_foot is not None and declared_foot != foot:
             raise ValueError(f"The exported kicking foot is {declared_foot}, but the task uses {foot}")
         return KickPolicySession(session)
@@ -181,7 +199,7 @@ class VelocitySimulation:
         self.task_key = TASK_KEYS.get(self.task)
         self.foot = {"ball-kick-left": "left", "ball-kick-right": "right"}.get(self.task)
         path = args.model
-        self.session = load_session(path, self.foot)
+        self.session = load_session(path, self.foot, task=self.task)
         self.input_name = self.session.get_inputs()[0].name
         self.output_name = self.session.get_outputs()[0].name
         metadata = self.session.get_modelmeta().custom_metadata_map
